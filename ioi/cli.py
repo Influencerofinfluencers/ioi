@@ -520,7 +520,8 @@ def main(argv=None):
             from . import config
 
             if db.rows("SELECT id FROM reports WHERE kind = 'weekly' AND created_at >= :s", s=db.ago(hours=20)):
-                _print({"skipped": "weekly playbook already sent today"})
+                # already sent (loop + late cron both fired): still build the site so the Pages deploy step has public/
+                _print({"skipped": "weekly playbook already sent today", "site": publish.build_site()})
                 return 0
             r = weekly.build()
 
