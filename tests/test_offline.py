@@ -621,3 +621,12 @@ def test_kit_daily_once(env, monkeypatch):
     assert kit.send_daily("Bitcoin Slips", "## Hello\n\n**BTC** text")["id"] == 9
     assert "<h2>Hello</h2>" in calls[0]["content"] and calls[0]["subject"] == "Bitcoin Slips"
     assert kit.send_daily("again", "x") == {"skipped": "already sent today"} and len(calls) == 1
+
+
+def test_bluesky_text_fits_limit():
+    from ioi import social
+    link = "https://influencerofinfluencers.github.io/ioi/"
+    long = ("word " * 60).strip()[:260]
+    out = social._with_link(long, link)
+    assert len(out) <= social.BLUESKY_LIMIT and out.endswith("\n\n" + link) and "..." in out
+    assert social._with_link("short", link) == "short\n\n" + link

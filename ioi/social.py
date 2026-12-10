@@ -211,9 +211,21 @@ def run_once() -> dict:
     return _publish(c["topic"], text, image)
 
 
+BLUESKY_LIMIT = 300  # Bluesky rejects posts over 300 graphemes with HTTP 400
+
+
+def _with_link(text: str, link: str, limit: int = BLUESKY_LIMIT) -> str:
+    """Text + blank line + link, shortening the text so the whole post fits Bluesky's limit."""
+    room = limit - len(link) - 2
+    if len(text) > room:
+        cut = text[: room - 3]
+        text = (cut.rsplit(" ", 1)[0] if " " in cut else cut).rstrip() + "..."
+    return f"{text}\n\n{link}"
+
+
 def _publish(topic: str, text: str, image=None, extra_status: str = "") -> dict:
     link = config.SITE_URL + "/"
-    with_link = f"{text}\n\n{link}"
+    with_link = _with_link(text, link)
     results, errors = {}, []
     for name, fn, body in (("x", post_x, text), ("bluesky", post_bluesky, with_link), ("telegram", post_telegram, with_link)):
         try:
