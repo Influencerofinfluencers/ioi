@@ -78,3 +78,9 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
       - run: python -m ioi.cli loop --minutes 340 --every 10
+      # GitHub's hourly cron sometimes skips many hours in a row (10-11 Dec: nothing from 16:00 to 07:00 UTC).
+      # So a finished (or failed) loop queues its own successor; concurrency keeps it waiting/deduplicated.
+      # Not on cancel, so a manual cancel + restart never leaves an extra run behind.
+      - name: queue the next long run
+        if: success() || failure()
+        run: gh api -X POST "repos/${{ github.repository }}/actions/workflows/cycle.yml/dispatches" -f ref=main
