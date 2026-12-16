@@ -19,6 +19,7 @@ Commands
 import argparse
 import json
 import logging
+import os
 import sys
 import traceback
 
@@ -258,6 +259,12 @@ def cmd_daily(args):
     if db.rows("SELECT day FROM digests WHERE day = :d", d=today):
         site = publish.build_site()  # already done today (cron + loop both fired): only refresh the site
         return {"skipped": "digest for today already sent", "site": site}
+    now = db.now()
+    if os.environ.get("GITHUB_EVENT_NAME") == "schedule" and now.hour * 60 + now.minute < 5 * 60 + 41:
+        # GitHub sometimes delivers yesterday's 05:41 cron many hours late (seen: 01:32 UTC). Then it would
+        # publish today's issue in the middle of the night and the loop skips 05:41. Leave it to the loop.
+        site = publish.build_site()
+        return {"skipped": "late cron before 05:41 UTC - the loop starts the daily", "site": site}
     purged = db.purge_old(config.RETENTION_DAYS)
     d = digest.build()
     notify.digest(d["markdown"])

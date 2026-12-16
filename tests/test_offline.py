@@ -630,3 +630,16 @@ def test_bluesky_text_fits_limit():
     out = social._with_link(long, link)
     assert len(out) <= social.BLUESKY_LIMIT and out.endswith("\n\n" + link) and "..." in out
     assert social._with_link("short", link) == "short\n\n" + link
+
+
+def test_late_cron_daily_skipped_before_0541(env, monkeypatch):
+    from datetime import datetime, timezone
+
+    from ioi import cli, db, digest, publish
+
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "schedule")
+    monkeypatch.setattr(db, "now", lambda: datetime(2026, 12, 16, 1, 32, tzinfo=timezone.utc))
+    monkeypatch.setattr(publish, "build_site", lambda: {"ok": True})
+    monkeypatch.setattr(digest, "build", lambda: pytest.fail("no digest at night"))
+    out = cli.cmd_daily(None)
+    assert "late cron" in out["skipped"]
